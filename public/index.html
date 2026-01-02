@@ -257,19 +257,270 @@ try { var t = localStorage.getItem('innotmsgo-tema'); if (t === 'dark' || t === 
 </div>
 </section>
 
-<!-- 7. Kalkulátor helye (helyőrző, a végleges kalkulátor ide épül be) -->
-<section id="kalkulator" style="background: var(--surface); padding: 112px clamp(16px, 4vw, 48px);">
-<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px;">
-<header class="lp-reveal" style="display: flex; flex-direction: column; gap: 14px; max-width: 760px;">
-<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3);">Kalkulátor</p>
-<h2 style="margin: 0; font-size: clamp(34px, 4.2vw, 58px); line-height: 1.04; font-weight: 900; letter-spacing: -0.03em;">Számold ki, mit jelent nálad az innoTMSGO</h2>
+<!-- 7. Árkalkulátor -->
+<!-- innoTMSGO árkalkulátor: a landing #kalkulator szakasza (a helyőrző section cseréje).
+     Generálva: 2026-11-24 13:27 · forrás: tmsgo-lanc repó, karmester/km/landing_kalk.py (ne kézzel szerkeszd: a következő frissítés felülírja).
+     Aktiválás: a béta után (Viktor 11-24); addig csak beépítve, élesben nem látszik.
+     Stílus: a landing.css színszerepeire épül (var(--ink), var(--surface), var(--alt) …), azok nélkül is működik (tartalékértékek).
+     Adat: a lenti lpk-adat JSON-blokk; a számítás és a megjelenítés az utána következő scriptben. -->
+<section id="kalkulator" style="background: var(--surface, #FFFFFF); padding: 112px clamp(16px, 4vw, 48px);">
+<style>
+#kalkulator{--lpk-y:#F8AC19;--lpk-navy:#0B223E}
+#kalkulator [hidden]{display:none!important}
+#kalkulator .lpk-wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+#kalkulator .lpk-eyebrow{margin:0;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3,#5A6478)}
+#kalkulator h2{margin:0;font-family:Montserrat,system-ui,sans-serif;font-size:clamp(34px,4.2vw,58px);line-height:1.04;font-weight:900;letter-spacing:-.03em;color:var(--ink,#0B223E)}
+#kalkulator .lpk-lead{margin:0;max-width:760px;font-size:17px;line-height:1.65;color:var(--ink-2,#33415C)}
+#kalkulator .lpk-grid{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+#kalkulator .lpk-main{flex:1.6 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
+#kalkulator .lpk-side{flex:1 1 340px;min-width:0;position:sticky;top:104px}
+#kalkulator .lpk-step{background:var(--alt,#F4F4F4);border-radius:28px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:16px;min-width:0}
+#kalkulator .lpk-step>header{display:flex;gap:14px;align-items:center}
+#kalkulator .lpk-num{flex:none;width:40px;height:40px;border-radius:12px;background:var(--lpk-y);color:var(--lpk-navy);display:grid;place-items:center;font-family:Montserrat,sans-serif;font-weight:900;font-size:18px}
+#kalkulator h3{margin:0;font-family:Montserrat,system-ui,sans-serif;font-size:clamp(19px,1.8vw,23px);font-weight:800;line-height:1.2;color:var(--ink,#0B223E)}
+#kalkulator .lpk-help{margin:0;font-size:14px;line-height:1.6;color:var(--ink-3,#5A6478)}
+#kalkulator .lpk-row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+#kalkulator input[type=range]{flex:1 1 220px;min-width:0;accent-color:var(--ink,#0B223E);height:32px}
+#kalkulator .lpk-numin{width:120px;height:52px;border-radius:12px;border:1.5px solid var(--field-line,#C2C9D3);padding:0 14px;font:600 18px Poppins,system-ui,sans-serif;color:var(--ink,#0B223E);background:var(--field-bg,#FFFFFF)}
+#kalkulator .lpk-numin.sm{width:96px;height:44px;font-size:16px}
+#kalkulator .lpk-unit{font-size:15px;font-weight:600;color:var(--ink-2,#33415C)}
+#kalkulator .lpk-note{margin:0;font-size:14px;line-height:1.55;color:var(--ink,#0B223E);background:var(--cream,#FFF6E2);border-radius:14px;padding:12px 16px}
+#kalkulator .lpk-pk{display:flex;flex-wrap:wrap;gap:16px}
+#kalkulator .lpk-pkb{all:unset;box-sizing:border-box;flex:1 1 260px;min-width:0;cursor:pointer;background:var(--surface,#FFFFFF);border:2px solid var(--line,#E1E5EA);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:8px;color:var(--ink,#0B223E);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+#kalkulator .lpk-pkb:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(11,34,62,.10)}
+#kalkulator .lpk-pkb[aria-pressed=true]{border-color:var(--ink,#0B223E);box-shadow:inset 0 0 0 1px var(--ink,#0B223E)}
+#kalkulator .lpk-pkb b{font-family:Montserrat,sans-serif;font-size:24px;font-weight:900}
+#kalkulator .lpk-pkb .lpk-tag{font-size:14px;color:var(--ink-2,#33415C);font-weight:600}
+#kalkulator .lpk-pkb .lpk-ar{font-family:Montserrat,sans-serif;font-size:22px;font-weight:800}
+#kalkulator .lpk-pkb .lpk-ar small{font-family:Poppins,sans-serif;font-size:14px;font-weight:500;color:var(--ink-3,#5A6478)}
+#kalkulator .lpk-pkb ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+#kalkulator .lpk-pkb li{font-size:14px;line-height:1.5;padding-left:22px;position:relative;color:var(--ink-2,#33415C)}
+#kalkulator .lpk-pkb li::before{content:"";position:absolute;left:2px;top:7px;width:10px;height:6px;border-left:2.5px solid var(--ink,#0B223E);border-bottom:2.5px solid var(--ink,#0B223E);transform:rotate(-45deg)}
+#kalkulator .lpk-pkb[aria-pressed=true] .lpk-sel{display:inline-block}
+#kalkulator .lpk-sel{display:none;align-self:flex-start;background:var(--lpk-y);color:var(--lpk-navy);font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+#kalkulator .lpk-adcs{margin:6px 0 0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3,#5A6478)}
+#kalkulator .lpk-ads{display:flex;flex-direction:column;gap:10px}
+#kalkulator .lpk-ad{background:var(--surface,#FFFFFF);border:1.5px solid var(--line,#E1E5EA);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start}
+#kalkulator .lpk-ad.on{border-color:var(--ink,#0B223E)}
+#kalkulator .lpk-ad input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--check,#0B223E);cursor:pointer}
+#kalkulator .lpk-ad label{cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
+#kalkulator .lpk-ad label b{font-size:15.5px;font-weight:700;line-height:1.35;color:var(--ink,#0B223E)}
+#kalkulator .lpk-ad label span{font-size:14px;line-height:1.55;color:var(--ink-2,#33415C)}
+#kalkulator .lpk-ad .lpk-p{text-align:right;font-weight:700;font-size:15px;white-space:nowrap;color:var(--ink,#0B223E)}
+#kalkulator .lpk-ad .lpk-p small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-3,#5A6478);white-space:normal;max-width:180px;margin-left:auto}
+#kalkulator .lpk-ad .lpk-db{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;color:var(--ink-2,#33415C)}
+#kalkulator .lpk-soon{display:inline-block;align-self:flex-start;background:var(--cream,#FFF6E2);color:var(--ink,#0B223E);border:1.5px solid var(--lpk-y);font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px}
+#kalkulator .lpk-seg{display:flex;flex-wrap:wrap;gap:8px}
+#kalkulator .lpk-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:10px 18px;border-radius:14px;border:1.5px solid var(--line,#E1E5EA);background:var(--surface,#FFFFFF);font-size:15px;font-weight:600;color:var(--ink,#0B223E);display:inline-flex;align-items:center}
+#kalkulator .lpk-seg button[aria-pressed=true]{background:var(--btn-navy-bg,#0B223E);color:var(--btn-navy-fg,#FFFFFF);border-color:var(--btn-navy-bg,#0B223E)}
+#kalkulator .lpk-check{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.55;color:var(--ink-2,#33415C);cursor:pointer}
+#kalkulator .lpk-check input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--check,#0B223E)}
+#kalkulator .lpk-sum{background:#0B223E;color:#FFFFFF;border-radius:32px;padding:clamp(22px,3vw,34px);display:flex;flex-direction:column;gap:14px;box-shadow:0 40px 90px rgba(11,34,62,.22)}
+#kalkulator .lpk-sum .lpk-eyebrow{color:#F8AC19}
+#kalkulator .lpk-tot{font-family:Montserrat,sans-serif;font-size:clamp(38px,4vw,52px);font-weight:900;line-height:1;letter-spacing:-.02em;color:#F8AC19}
+#kalkulator .lpk-totsub{margin:0;font-size:14px;color:#C9D1DC}
+#kalkulator .lpk-lines{width:100%;border-collapse:collapse;font-size:14px}
+#kalkulator .lpk-lines td{padding:7px 0;border-top:1px solid rgba(244,244,244,.14);vertical-align:top;color:#D9DEE6}
+#kalkulator .lpk-lines td.n{text-align:right;white-space:nowrap;padding-left:12px;color:#FFFFFF;font-weight:600}
+#kalkulator .lpk-lines tr.sub td{padding-top:0;border-top:0;font-size:12.5px;color:#AEB8C6}
+#kalkulator .lpk-lines tr.sub td.n{color:#AEB8C6;font-weight:500}
+#kalkulator .lpk-lines tr.tot td{font-weight:700;color:#FFFFFF;border-top:1.5px solid rgba(244,244,244,.4)}
+#kalkulator .lpk-fine{margin:0;font-size:12.5px;line-height:1.6;color:#AEB8C6}
+#kalkulator .lpk-warn{margin:0;font-size:14px;line-height:1.5;background:#F8AC19;color:#0B223E;border-radius:14px;padding:10px 14px;font-weight:600}
+#kalkulator .lpk-cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:16px 26px;border-radius:16px;background:#F8AC19;color:#0B223E;font-family:Montserrat,sans-serif;font-weight:800;font-size:17px;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}
+#kalkulator .lpk-cta:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.3);color:#0B223E}
+#kalkulator .lpk-cmpw{overflow-x:auto;border-radius:18px;border:1.5px solid var(--line,#E1E5EA);background:var(--surface,#FFFFFF)}
+#kalkulator .lpk-cmp{width:100%;border-collapse:collapse;font-size:14.5px;color:var(--ink,#0B223E)}
+#kalkulator .lpk-cmp th,#kalkulator .lpk-cmp td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line,#E1E5EA);white-space:nowrap}
+#kalkulator .lpk-cmp th:first-child,#kalkulator .lpk-cmp td:first-child{text-align:left}
+#kalkulator .lpk-cmp th{font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3,#5A6478);font-weight:700}
+#kalkulator .lpk-cmp tr.on td{background:var(--cream,#FFF6E2);font-weight:700}
+#kalkulator .lpk-cur{display:flex;gap:6px}
+#kalkulator .lpk-cur button{all:unset;cursor:pointer;padding:4px 12px;border-radius:10px;border:1.5px solid rgba(244,244,244,.3);font-size:13px;font-weight:700;color:#FFFFFF}
+#kalkulator .lpk-cur button[aria-pressed=true]{background:#F8AC19;color:#0B223E;border-color:#F8AC19}
+#kalkulator .lpk-sumhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#kalkulator button:focus-visible,#kalkulator input:focus-visible,#kalkulator a:focus-visible{outline:3px solid #F8AC19;outline-offset:2px}
+#kalkulator .lpk-mini{display:none}
+@media (max-width:960px){#kalkulator .lpk-side{position:static}#kalkulator .lpk-mini{position:sticky;bottom:12px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:10px 18px;border-radius:16px;background:#0B223E;color:#FFFFFF;text-decoration:none;box-shadow:0 12px 30px rgba(11,34,62,.35);font-size:14px;font-weight:600}#kalkulator .lpk-mini b{font-family:Montserrat,sans-serif;font-size:20px;font-weight:900;color:#F8AC19}}
+@media (max-width:520px){#kalkulator .lpk-ad{grid-template-columns:auto 1fr}#kalkulator .lpk-ad .lpk-p{grid-column:2;text-align:left}#kalkulator .lpk-ad .lpk-p small{margin-left:0}}
+</style>
+<div class="lpk-wrap">
+<header style="display:flex;flex-direction:column;gap:14px;max-width:760px;">
+<p class="lpk-eyebrow">Kalkulátor</p>
+<h2>Számold ki, mit jelent nálad az innoTMSGO</h2>
+<p class="lpk-lead">Add meg a flottád méretét, válassz csomagot és bővítményeket: a havidíj azonnal frissül. Nettó árak, áfa nélkül.</p>
 </header>
-<div data-kalkulator role="region" aria-label="Kalkulátor helye" style="position: relative; min-height: 420px; border-radius: 32px; border: 3px dashed var(--ink); background: var(--alt); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px 24px; text-align: center;">
-<span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 22px; background: #F8AC19; color: #0B223E; display: grid; place-items: center;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"></rect><path d="M8 6.5h8"></path><path d="M8 11h.01"></path><path d="M12 11h.01"></path><path d="M16 11h.01"></path><path d="M8 14.5h.01"></path><path d="M12 14.5h.01"></path><path d="M16 14.5h.01"></path><path d="M8 18h.01"></path><path d="M12 18h4"></path></svg></span>
-<p style="margin: 0; font-family: Montserrat, sans-serif; font-size: clamp(20px, 2vw, 26px); font-weight: 900;">Ide kerül a kalkulátor</p>
-<p style="margin: 0; max-width: 520px; font-size: 15px; line-height: 1.65; color: var(--ink-2);">Helyőrző az előnézetben: a kész kalkulátor ezen a helyen, teljes szélességben épül be az oldalba.</p>
+<div class="lpk-grid">
+<div class="lpk-main">
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">1</span><h3 id="lpk-h-n">Hány aktív járművel dolgozol?</h3></header>
+<div class="lpk-row"><input type="range" id="lpk-n-r" min="0" max="100" step="1" aria-labelledby="lpk-h-n"><input type="number" class="lpk-numin" id="lpk-n" min="0" max="999" step="1" aria-labelledby="lpk-h-n" inputmode="numeric"><span class="lpk-unit">jármű</span></div>
+<p class="lpk-help">Aktív az a saját vagy bérelt jármű, amelyik a hónapban fuvarban volt. A rendszer maga számolja, nem kell előre bejelenteni. Saját flotta nélküli szállítmányozóként válaszd a nullát.</p>
+</div>
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">2</span><h3 id="lpk-h-f">Hány fuvart adsz ki alvállalkozónak havonta?</h3></header>
+<div class="lpk-row"><input type="range" id="lpk-f-r" min="0" max="1500" step="10" aria-labelledby="lpk-h-f"><input type="number" class="lpk-numin" id="lpk-f" min="0" max="9999" step="10" aria-labelledby="lpk-h-f" inputmode="numeric"><span class="lpk-unit">fuvar</span></div>
+<p class="lpk-help" id="lpk-fhint"></p>
+</div>
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">3</span><h3>Melyik csomag?</h3></header>
+<p class="lpk-help">A két csomag ugyanaz a rendszer: a Pro ugyanazokat a részeket mélyebben adja. A bővítmények bármelyik mellé hozzávehetők.</p>
+<div class="lpk-pk" id="lpk-pk"></div>
+</div>
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">4</span><h3>Bővítmények, bármelyik csomag mellé</h3></header>
+<p class="lpk-help">Csak azt fizeted, amit hozzáveszel. A „Hamarosan” jelűek az indulás után érkeznek; az áruk már most látszik.</p>
+<div class="lpk-ads" id="lpk-ad"></div>
+</div>
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">5</span><h3>Támogatás és szerződés</h3></header>
+<div class="lpk-seg" id="lpk-sup" role="group" aria-label="Támogatás"><button type="button" data-v="self">Önkiszolgáló</button><button type="button" data-v="sup">Támogatott</button></div>
+<p class="lpk-help" id="lpk-suphint"></p>
+<label class="lpk-check"><input type="checkbox" id="lpk-quick"><span id="lpk-quicktxt"></span></label>
+<div class="lpk-seg" id="lpk-sz" role="group" aria-label="Szerződés"><button type="button" data-v="havi">Havi, felmondható</button><button type="button" data-v="eves">Éves, havi fizetéssel</button><button type="button" data-v="elore">Éves, előre fizetve</button></div>
+<p class="lpk-help" id="lpk-szhint"></p>
+</div>
+
+<div class="lpk-step">
+<header><span class="lpk-num" aria-hidden="true">6</span><h3>A két csomag egymás mellett</h3></header>
+<p class="lpk-help" id="lpk-cmphint"></p>
+<div class="lpk-cmpw"><table class="lpk-cmp" id="lpk-cmp"></table></div>
+</div>
+
+<a class="lpk-mini" href="#lpk-osszeg"><span>Havidíj, részletek ↓</span><b id="lpk-minitot">–</b></a>
+</div>
+<aside class="lpk-side" id="lpk-osszeg" aria-label="Havidíj összesítő">
+<div class="lpk-sum">
+<div class="lpk-sumhead"><p class="lpk-eyebrow">Havidíj</p><div class="lpk-cur" role="group" aria-label="Pénznem"><button type="button" data-v="huf">Ft</button><button type="button" data-v="eur">€</button></div></div>
+<div class="lpk-tot" id="lpk-tot" aria-live="polite">–</div>
+<p class="lpk-totsub" id="lpk-totsub"></p>
+<p class="lpk-warn" id="lpk-egyedi" hidden></p>
+<table class="lpk-lines" id="lpk-lines"></table>
+<p class="lpk-fine" id="lpk-fine"></p>
+<a href="#jelentkezes" class="lpk-cta">Jelentkezem<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></a>
+</div>
+</aside>
 </div>
 </div>
+<script type="application/json" id="lpk-adat">{"pk": {"start": {"nev": "Start", "cim": "A napi fuvarszervezés, becsült eredménnyel", "mit": ["Ajánlat, fuvar, járat és járatirányító, több fel- és lerakóval is", "Sofőr mobilalkalmazás, egy telematikai rendszer bekötése, menetlevél, dokumentumok, CMR", "Tankolás és útdíj, napidíj és üzemanyag-elszámolás, szabadságtervező", "Kimenő és bejövő számla, a kintlévőségek követése", "Becsült eredmény minden fuvaron"], "alap": 45000, "jarmu": 5900, "fd": 300}, "pro": {"nev": "Pro", "cim": "Tényleges eredmény, havi zárás, mélyebb árazás és tervezés", "mit": ["Minden, ami a Startban van", "Tényleges eredmény fuvaronként és járatonként, költségek, havi zárás", "Díjszámítási súly, felárak, zónás díjtábla, szerződéses díjak", "Időpontfoglalás a rakodóhelyen, gyűjtőfuvar, alvállalkozói gyűjtőjárat", "Fuvarimport fájlból, terv és tény összevetése, diszpécser mobilapp", "Fizetési felszólítás, NAV-számlák lekérése, könyvelési export, banki import"], "alap": 74000, "jarmu": 8900, "fd": 450}}, "alapJarmu": 3, "alv": {"benne": 50, "jarmukeret": 10, "egyedi": 1000}, "egyediN": 70, "sup": {"arany": 30, "min": 34900}, "quick": 350000, "eves": {"kedv": 5, "ingyen": 2}, "eur": 370, "ad": [{"id": "a-kovetes", "nev": "Fuvarkövetés a megbízóidnak (követőlink, érkezési értesítés)", "leiras": "A megbízód követőlinket kap, és értesítést, amikor a fuvar közeledik vagy megérkezett. A rendszer a telematikából számolja az érkezést.", "ar": {"jarmu": 1290, "min": 14900}, "hamarosan": true}, {"id": "a-aifuvar", "nev": "AI-fuvarrögzítés megrendelésből (e-mail, PDF, táblázat)", "leiras": "Az e-mailben, PDF-ben, fotón vagy táblázatban érkező megrendelésből a rendszer kitölti a fuvarfeladatot, egyesével vagy egyszerre többet. Te csak átnézed.", "ar": {"egyseg": 100, "egyseg_nev": "fuvarfeladat", "db_jarmu": 10}, "hamarosan": false}, {"id": "a-ai", "nev": "AI-dokumentumellenőrzés (CMR, sofőr- és alvállalkozói papírok)", "leiras": "A sofőr és az alvállalkozó által feltöltött dokumentumokat (CMR, szállítólevél, igazolások) a rendszer ellenőrzi, és szól, ha valami hiányzik vagy eltér.", "ar": {"egyseg": 20, "egyseg_nev": "dok", "db_jarmu": 10}, "hamarosan": true}, {"id": "a-aiszamla", "nev": "AI-bejövőszámla-rögzítés", "leiras": "A beérkező számlát a rendszer beolvassa, a fuvarhoz köti, és összeveti a megállapodott díjjal.", "ar": {"egyseg": 50, "egyseg_nev": "számla", "db_jarmu": 3}, "hamarosan": true}, {"id": "a-portal", "nev": "Megbízói portál (fuvarok, dokumentumok, számlák)", "leiras": "A megbízód saját felületen, ingyen látja a fuvarjait, a dokumentumokat és a számláit, így kevesebb a telefon és az e-mail.", "ar": {"jarmu": 590, "min": 14900}, "hamarosan": true}, {"id": "a-api", "nev": "Rendszerkapcsolat a megbízóval (API)", "leiras": "A megbízód vagy partnered rendszeréből közvetlenül jön a megrendelés, és oda megy vissza a státusz.", "ar": {"jarmu": 690, "min": 19900}, "hamarosan": true}, {"id": "a-borze", "nev": "Fuvarbörze-kapcsolat", "leiras": "Fuvart adsz fel és veszel le a fuvarbörzékről, a szabad kapacitásod alapján, kézi átmásolás nélkül.", "ar": {"jarmu": 490, "min": 9900}, "hamarosan": true}, {"id": "a-minber", "nev": "Kiküldetési adatok a bérszámfejtéshez (Tachomi, AETR Control)", "leiras": "A külföldre kiküldött sofőrök adatai kész formátumban mennek a Tachominak és az AETR Controlnak; a határátlépést a telematikából vesszük.", "ar": {"jarmu": 490, "min": 4900}, "hamarosan": true}, {"id": "a-ptvopt", "nev": "Megállósorrend-optimalizálás terítő és gyűjtő járathoz", "leiras": "Terítő és gyűjtő járatnál a rendszer kiszámolja a leggazdaságosabb megállósorrendet, időablakkal és kapacitással.", "ar": {"jarmu": 990, "min": 14900}, "hamarosan": true}, {"id": "a-tankapi", "nev": "Tankolás és útdíj automatikusan a kártyacégektől", "leiras": "A tankolási és útdíjadatok automatikusan jönnek a kártyacégektől és az útdíjszolgáltatóktól, fájlfeltöltés nélkül.", "ar": {"jarmu": 390, "min": 4900}, "hamarosan": true}, {"id": "a-telem", "nev": "További telematikai rendszer bekötése", "leiras": "Az első telematikai rendszer bekötése benne van a csomagban. Ha több rendszert használsz, a másodiktól rendszerenként és a rajta bekötött járművek után fizetsz.", "ar": {"fix": 4900, "bekotott": 300}, "hamarosan": false}, {"id": "a-kontrolling", "nev": "Vezetői kimutatások és CO₂-riport", "leiras": "Vezetői kimutatások és mutatók, megbízói teljesítési riport, CO₂-kimutatás az elfogyasztott üzemanyagból.", "ar": {"jarmu": 790, "min": 19900}, "hamarosan": true}, {"id": "a-automatizmus", "nev": "Automatikus szabályok és vezetési idő a tervezésben", "leiras": "Saját szabályok, amelyek maguktól lefutnak, és a tervezésben a vezetési és pihenőidő figyelése.", "ar": {"jarmu": 990, "min": 19900}, "hamarosan": true}, {"id": "a-halozat", "nev": "Partnerhálózat: fuvar átadása más innoTMSGO-s cégnek", "leiras": "Fuvart adhatsz át más innoTMSGO-t használó cégnek, partnerminősítéssel és csalásvédelemmel. A fogadás minden csomagban ingyenes.", "ar": {"jarmu": 590, "min": 14900}, "hamarosan": true}]}</script>
+<script>
+(function(){
+  'use strict';
+  var root = document.getElementById('kalkulator'); if (!root) return;
+  var D = JSON.parse(document.getElementById('lpk-adat').textContent);
+  var S = {n: 10, f: 0, pk: 'start', ad: {}, db: {}, sup: 'self', quick: false, sz: 'havi', cur: 'huf'};
+  function q(s){ return root.querySelector(s); }
+  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  // pénznem: a forint az alap; az euró rögzített árfolyamon, kerek egységárakkal (100 € fölött 5 €-ra, 10–100 € egész euróra, 1–10 € 10 centre, alatta centre)
+  function rEur(x){ var e = x / D.eur; if (!e) return 0; if (e >= 100) return Math.round(e / 5) * 5; if (e >= 10) return Math.round(e); if (e >= 1) return Math.round(e * 10) / 10; return Math.max(0.01, Math.round(e * 100) / 100); }
+  function P(x){ return S.cur === 'eur' ? rEur(x) : x; }   // egységár a választott pénznemben
+  function U(){ return S.cur === 'eur' ? '€' : 'Ft'; }
+  function fn(x){ var tiz = S.cur === 'eur' && Math.abs(Math.round(x * 100) - Math.round(x) * 100) > 0; var v = tiz ? Math.round(x * 100) / 100 : Math.round(x);
+    var p = Math.abs(v).toFixed(tiz ? 2 : 0).split('.'); return (v < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (p[1] ? ',' + p[1] : ''); }
+  function ft(x){ return fn(x) + ' ' + U(); }
+  function keret(n){ return D.alv.benne + D.alv.jarmukeret * n; }
+  function felett(n, f){ return Math.max(0, f - keret(n)); }
+  function pkFee(k, n){ var p = D.pk[k]; return P(p.alap) + Math.max(0, n - D.alapJarmu) * P(p.jarmu); }
+  function alvFee(k, n, f){ return felett(n, f) * P(D.pk[k].fd); }
+  function fee(k, n, f){ return pkFee(k, n) + alvFee(k, n, f); }
+  // bővítmény darabszáma: egységáras (AI) → becsült havi darab; telephelyes → telephely; a többi az aktív járműszámmal
+  function alapDb(a){ var r = a.ar; if (r.egyseg != null) return Math.round((r.db_jarmu || 0) * Math.max(S.n, 1)); if (r.telephely) return 1; return null; }
+  function db(a){ return S.db[a.id] != null ? S.db[a.id] : alapDb(a); }
+  function adFee(a){ var r = a.ar, n = S.n;
+    if (r.egyseg != null) return P(r.egyseg) * db(a);
+    if (r.telephely) return P(r.telephely) * db(a);
+    if (r.bekotott) return P(r.fix || 0) + P(r.bekotott) * n;
+    return Math.max(P(r.min || 0), P(r.fix || 0) + P(r.jarmu || 0) * n); }
+  function adCimke(a){ var r = a.ar;
+    if (r.egyseg != null) return fn(P(r.egyseg)) + ' ' + U() + ' / ' + r.egyseg_nev;
+    if (r.telephely) return fn(P(r.telephely)) + ' ' + U() + ' / telephely';
+    if (r.bekotott) return fn(P(r.fix)) + ' ' + U() + ' / rendszer + ' + fn(P(r.bekotott)) + ' ' + U() + ' / bekötött jármű';
+    return fn(P(r.jarmu)) + ' ' + U() + ' / jármű' + (r.min ? ', legalább ' + fn(P(r.min)) + ' ' + U() : ''); }
+  function seg(sel, key){ root.querySelectorAll(sel + ' button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === S[key])); }); }
+
+  // 1–2. szám és csúszka együtt
+  function kot(rid, nid, key, max){ var r = q(rid), m = q(nid);
+    function set(v){ v = Math.max(0, Math.min(max, parseInt(v, 10) || 0)); S[key] = v; r.value = Math.min(v, +r.max); m.value = v; upd(); }
+    r.addEventListener('input', function(){ set(r.value); }); m.addEventListener('input', function(){ set(m.value); }); r.value = S[key]; m.value = S[key]; }
+  kot('#lpk-n-r', '#lpk-n', 'n', 999); kot('#lpk-f-r', '#lpk-f', 'f', 9999);
+
+  // 3. csomagkártyák
+  Object.keys(D.pk).forEach(function(k){ var p = D.pk[k], b = el('button', 'lpk-pkb'); b.type = 'button'; b.dataset.k = k;
+    b.append(el('span', 'lpk-sel', 'Kiválasztva'), el('b', null, p.nev), el('span', 'lpk-tag', p.cim));
+    var ar = el('span', 'lpk-ar'); ar.append(el('span', 'v'), el('small', null, ' / hó')); b.append(ar);
+    var ul = el('ul'); p.mit.forEach(function(x){ ul.append(el('li', null, x)); }); b.append(ul);
+    b.addEventListener('click', function(){ S.pk = k; upd(); }); q('#lpk-pk').append(b); });
+
+  // 4. bővítmények: előbb az induláskor elérhetők, utána a „Hamarosan” jelűek
+  [[false, 'Induláskor elérhető'], [true, 'Hamarosan']].forEach(function(cs){
+    var L = D.ad.filter(function(a){ return !!a.hamarosan === cs[0]; }); if (!L.length) return;
+    q('#lpk-ad').append(el('p', 'lpk-adcs', cs[1]));
+    L.forEach(function(a){ var r = el('div', 'lpk-ad'); r.dataset.id = a.id; var id = 'lpk-ad-' + a.id;
+      var cb = el('input'); cb.type = 'checkbox'; cb.id = id; cb.addEventListener('change', function(){ S.ad[a.id] = cb.checked; upd(); });
+      var lb = el('label'); lb.htmlFor = id; lb.append(el('b', null, a.nev)); if (a.hamarosan) lb.append(el('span', 'lpk-soon', 'Hamarosan')); lb.append(el('span', null, a.leiras));
+      var p = el('div', 'lpk-p'); p.append(el('span', 'v'), el('small'));
+      r.append(cb, lb, p);
+      if (alapDb(a) != null){ var w = el('div', 'lpk-db'); w.hidden = true; var lab = a.ar.egyseg != null ? 'Becsült havi mennyiség (' + a.ar.egyseg_nev + '):' : 'Telephelyek száma:';
+        var inp = el('input'); inp.type = 'number'; inp.className = 'lpk-numin sm'; inp.min = '0'; inp.step = '1'; inp.setAttribute('aria-label', a.nev + ': ' + lab);
+        inp.addEventListener('input', function(){ S.db[a.id] = Math.max(0, parseInt(inp.value, 10) || 0); upd(); });
+        w.append(el('span', null, lab), inp); r.append(w); }
+      q('#lpk-ad').append(r); }); });
+
+  // 5. támogatás, szerződés, pénznem
+  root.querySelectorAll('#lpk-sup button').forEach(function(b){ b.addEventListener('click', function(){ S.sup = b.dataset.v; upd(); }); });
+  root.querySelectorAll('#lpk-sz button').forEach(function(b){ b.addEventListener('click', function(){ S.sz = b.dataset.v; upd(); }); });
+  root.querySelectorAll('.lpk-cur button').forEach(function(b){ b.addEventListener('click', function(){ S.cur = b.dataset.v; upd(); }); });
+  q('#lpk-quick').addEventListener('change', function(e){ S.quick = e.target.checked; upd(); });
+
+  function upd(){
+    var n = S.n, f = S.f, k = S.pk, p = D.pk[k];
+    seg('#lpk-sup', 'sup'); seg('#lpk-sz', 'sz'); seg('.lpk-cur', 'cur');
+    root.querySelectorAll('.lpk-pkb').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.k === k)); b.querySelector('.v').textContent = ft(fee(b.dataset.k, n, f)); });
+    D.ad.forEach(function(a){ var r = q('.lpk-ad[data-id="' + a.id + '"]'), on = !!S.ad[a.id]; r.classList.toggle('on', on); r.querySelector('input[type=checkbox]').checked = on;
+      r.querySelector('.lpk-p .v').textContent = ft(adFee(a)); r.querySelector('.lpk-p small').textContent = adCimke(a);
+      var w = r.querySelector('.lpk-db'); if (w){ w.hidden = !on; var i = w.querySelector('input'); if (document.activeElement !== i) i.value = db(a); } });
+    var kr = keret(n), fm = felett(n, f);
+    q('#lpk-fhint').textContent = 'Díjmentes ' + D.alv.benne + ' fuvar, és minden aktív járműveddel további ' + D.alv.jarmukeret + '. Felette fuvaronként Start ' + ft(P(D.pk.start.fd)) + ', Pro ' + ft(P(D.pk.pro.fd)) + '.' + (f ? (fm ? ' Nálad ' + fn(kr) + ' díjmentes, ' + fn(fm) + ' után fizetsz.' : ' Nálad mind díjmentes (' + fn(kr) + '-ig).') : '');
+    // összesítő
+    var t = q('#lpk-lines'); t.replaceChildren();
+    function row(a, b, cls){ var tr = el('tr', cls); tr.append(el('td', null, a), el('td', 'n', b)); t.append(tr); }
+    var base = pkFee(k, n); row(p.nev + ' csomag', ft(base));
+    row('alapdíj, ' + D.alapJarmu + ' járműig', ft(P(p.alap)), 'sub');
+    if (n > D.alapJarmu) row((n - D.alapJarmu) + ' további jármű × ' + ft(P(p.jarmu)), ft((n - D.alapJarmu) * P(p.jarmu)), 'sub');
+    var tot = base, af = alvFee(k, n, f);
+    if (f){ row('Alvállalkozói fuvar: ' + fn(f) + ' db', ft(af)); row(fm ? fn(Math.min(f, kr)) + ' díjmentes, ' + fn(fm) + ' × ' + ft(P(p.fd)) : 'mind a díjmentes keretben', '', 'sub'); tot += af; }
+    D.ad.filter(function(a){ return S.ad[a.id]; }).forEach(function(a){ var x = adFee(a); tot += x; row(a.nev + (a.hamarosan ? ' (hamarosan)' : ''), ft(x)); });
+    if (S.sup === 'sup'){ var sf = Math.max(P(D.sup.min), (base + af) * D.sup.arany / 100); tot += sf; row('Támogatott szint', ft(sf)); }
+    var egyszer = 0;
+    if (S.sz === 'eves'){ var d = tot * D.eves.kedv / 100; tot -= d; row('Éves szerződés: −' + D.eves.kedv + '%', '−' + ft(d)); }
+    if (S.sz === 'elore'){ egyszer = tot * (12 - D.eves.ingyen); var d2 = tot * D.eves.ingyen / 12; tot -= d2; row('Éves előrefizetés: ' + D.eves.ingyen + ' hónap ingyen', '−' + ft(d2)); }
+    row('Összesen havonta' + (S.sz === 'elore' ? ' (átlag)' : ''), ft(tot), 'tot');
+    if (egyszer) row('Egyszerre fizetendő éves díj (' + (12 - D.eves.ingyen) + ' hónap)', ft(egyszer));
+    if (S.quick) row('Gyorsindítás, egyszer', ft(P(D.quick)));
+    q('#lpk-tot').textContent = ft(tot); q('#lpk-minitot').textContent = ft(tot);
+    q('#lpk-totsub').textContent = 'nettó, havonta · ' + n + ' aktív jármű' + (f ? ' · ' + fn(f) + ' alvállalkozói fuvar' : '') + (n ? ' · átlagosan ' + ft(tot / n) + ' járművenként' : '');
+    var egy = []; if (n > D.egyediN) egy.push(D.egyediN + ' jármű'); if (f > D.alv.egyedi) egy.push(fn(D.alv.egyedi) + ' alvállalkozói fuvar');
+    var w2 = q('#lpk-egyedi'); w2.hidden = !egy.length; w2.textContent = egy.join(' és ') + ' fölött egyedi ajánlatot adunk; a fenti szám a listaárral számol.';
+    q('#lpk-fine').textContent = 'Nettó ár, áfa nélkül. 30 napos ingyenes próba, bevezetési díj nincs. Utólag számlázunk, minden hónap elején az előző hónapról, a ténylegesen aktív járművekkel. ' + (S.cur === 'eur' ? 'Euróban is szerződhetsz; az euróárak kerekített egységárak.' : '');
+    q('#lpk-suphint').textContent = S.sup === 'sup' ? 'Saját termékmenedzser, aki havi keretben segít a beállításban, a folyamatokban és a bevezetésben. Díja a csomagdíj ' + D.sup.arany + '%-a, legalább ' + ft(P(D.sup.min)) + ' havonta.' : 'Beépített súgó, oktatóanyag és tudástár, e-mailes és telefonos hibabejelentés. A hibajavítás határideje ugyanaz, mint a Támogatott szinten.';
+    q('#lpk-quicktxt').textContent = 'Gyorsindítás (egyszeri, ' + ft(P(D.quick)) + '): két konzultáció a beállításhoz, a törzsadatok betöltéséhez, a számlázó és a telematika bekötéséhez.';
+    q('#lpk-szhint').textContent = S.sz === 'havi' ? 'Listaár, havonta felmondható.' : S.sz === 'eves' ? 'Egy évre szól, havonta fizeted, a havidíjból ' + D.eves.kedv + '% kedvezmény.' : 'Egy évre szól, előre fizeted: ' + (12 - D.eves.ingyen) + ' hónap díjáért 12 hónapot kapsz, és év közben nincs díjemelés.';
+    // összehasonlítás
+    q('#lpk-cmphint').textContent = 'A csomagdíj különböző flottaméreteknél' + (f ? ', ' + fn(f) + ' alvállalkozói fuvarral' : '') + ', bővítmények és támogatás nélkül.';
+    var c = q('#lpk-cmp'); c.replaceChildren(); var hr = el('tr');
+    ['Jármű', 'Start', 'Pro', 'Start / jármű', 'Pro / jármű'].forEach(function(h){ hr.append(el('th', null, h)); }); var th = el('thead'); th.append(hr); c.append(th);
+    var tb = el('tbody'), ns = [3, 5, 10, 20, 30, 50, n].filter(function(x, i, A){ return A.indexOf(x) === i && (x || f); }).sort(function(a, b){ return a - b; });
+    ns.forEach(function(x){ var tr = el('tr', x === n ? 'on' : null); tr.append(el('td', null, x === n ? x + ' (te)' : String(x)), el('td', null, ft(fee('start', x, f))), el('td', null, ft(fee('pro', x, f))), el('td', null, x ? ft(fee('start', x, f) / x) : '–'), el('td', null, x ? ft(fee('pro', x, f) / x) : '–')); tb.append(tr); });
+    c.append(tb);
+  }
+  upd();
+})();
+</script>
 </section>
 
 <!-- 8. Űrlap: csak várólista -->

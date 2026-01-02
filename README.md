@@ -17,7 +17,7 @@ public/
 ```
 
 A főoldal szakaszai: hős (élő fuvar animáció) → Minden egy helyen → négy erősség → Miért a várólista →
-Négy lépés → Kinek való → Kalkulátor helye (`#kalkulator`, helyőrző) → Várólista-űrlap → GYIK →
+Négy lépés → Kinek való → Árkalkulátor (`#kalkulator`) → Várólista-űrlap → GYIK →
 záró felhívás → lábléc.
 
 Az elrendezés nagy része inline stílus az oldalakban; a közös stílus, a színszerepek és az animációk
@@ -44,7 +44,7 @@ az esti mód csak ezeket írja át. A sárga szakaszokon a szöveg mindig söté
 - **Űrlap beküldése:** most érvényes kitöltés után a `/koszonjuk/` oldalra visz, adatot nem küld.
   A `public/assets/js/landing.js`-ben jelölt helyen kell bekötni a beküldést (pl. `fetch`), és csak
   sikeres küldés után továbblépni.
-- **Kalkulátor:** a főoldal `#kalkulator` szakasza helyőrző; a kész kalkulátor ide, teljes szélességben épül be.
+- **Kalkulátor:** a főoldal `#kalkulator` szakaszában a kész árkalkulátor van (saját stílussal és szkripttel, a szakaszon belül); frissítéskor az egész szakasz cserélhető.
 - **Indexelés:** az oldalakon `noindex, nofollow` meta van; élesítéskor le kell venni.
 - **Betűtípusok:** a Montserrat és a Poppins most a Google Fontsból töltődik; igény szerint saját tárhelyre tehetők.
 - **Még szükséges élesítés előtt:** konverziómérés az űrlapküldésre / a köszönőoldalra, sütisáv és
